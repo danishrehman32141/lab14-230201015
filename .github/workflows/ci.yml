@@ -1,0 +1,29 @@
+name: iac-ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+      - name: Format, init, validate
+        run: bash ci.sh check
+
+  test-deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      TF_VAR_app_token: ${{ secrets.APP_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+      - name: Apply, smoke test, and destroy
+        run: bash ci.sh deploy-test
